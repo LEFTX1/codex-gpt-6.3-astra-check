@@ -1,14 +1,26 @@
-# BlindDock
+# Codex GPT-6.3 Astra 检测器 · 排查模型「降智」
 
-**用 30 秒非语音音频，测试当前 Codex 会话能否辨别音色与音高变化。**
+**选了 GPT-6.3 Astra，想知道当前 Codex 会话还能不能听出声音细节？** BlindDock 用两段共 30 秒的随机音频，检查会话能否接收音频、区分音色并辨别音高走向。用同样的步骤复测，可以排查音频能力是否退化。
 
-BlindDock 是一个用 Rust 编写的 Windows 浮窗。它贴在 Codex 窗口右侧内沿，一键生成两段随机 WAV 和配套提示词。模型作答后，在本机核对 22 个位置的答案。
+在下方三次实测中，选择 GPT-6.3 Astra 的会话答对了 **22/22**，另外两次会话都报告未收到可听辨的音频。**盲测无法单独确认后台模型身份，也不能据此判断编程、推理等能力是否下降。**
 
-**[下载 Windows x64 版](https://github.com/LEFTX1/blinddock/releases/latest)** · [实测截图](#实测截图) · [从源码构建](#从源码构建)
+**[下载 Windows x64 版](https://github.com/LEFTX1/codex-gpt-6.3-astra-check/releases/latest)** · [实测截图](#实测截图) · [如何解读结果](#如何解读结果) · [从源码构建](#从源码构建) · [MIT 许可证](LICENSE)
+
+## 一句话发给 Agent 安装和运行项目测试
+
+在 Windows x64 上打开一个新的 Codex 会话，选择要测试的模型，复制下面这一句话发送即可。
+
+```text
+请按 https://github.com/LEFTX1/codex-gpt-6.3-astra-check/blob/main/RUN.md 安装并运行 BlindDock，完成一次 Codex GPT-6.3 Astra 音频盲测，不看答案、不用程序分析声音，最后把作答结果和评分页路径发给我。
+```
+
+Agent 会按[运行指南](RUN.md)下载、校验并启动便携程序，无需管理员权限。拿到结果后，自己打开评分页，粘贴两行答案核分。若想单独控制文件访问范围，请用下面的手动流程。
+
+## 手动运行
+
+BlindDock 是用 Rust 编写的 Windows 浮窗。它贴在 Codex 窗口右侧内沿，可收起成一个小箭头。
 
 ![BlindDock 的小箭头、双箭头胶囊和操作面板](docs/blinddock.png)
-
-## 快速开始
 
 1. 从发布页下载 `BlindDock-1.1.0-windows-x64.exe`，放在可写的文件夹中运行。切回 Codex，在窗口右侧内沿找到小箭头。
 2. 左键展开，点 **生成并复制提示词**。每次都会新建一套题，并把含有两个 WAV 绝对路径的提示词放到剪贴板。
@@ -48,6 +60,15 @@ BlindDock 是一个用 Rust 编写的 Windows 浮窗。它贴在 Codex 窗口右
 ![GPT-6 Luna 的回答中引用了音频输入不受支持的提示](docs/luna-6.png)
 
 ## 如何解读结果
+
+| 观察到的现象 | 如何排查 |
+| --- | --- |
+| 两关全部答对 | 本次会话获得了足以辨别这些声音的信息。记录分数，供以后复测。 |
+| 过去能答对，现在频繁出错 | 保持客户端、工具权限和模型选项一致，用几套新题复测，分别比较两关得分。 |
+| 报告音频被省略或不支持输入 | 检查工具返回记录，区分音频传递失败与实际听辨错误。 |
+| 无法读取文件或运行程序 | 先检查本地路径、执行环境和权限。这次没有有效成绩。 |
+
+### 测试设计
 
 | 关卡 | 时长 | 题数 | 随机选项 |
 | --- | ---: | ---: | --- |
@@ -91,4 +112,6 @@ cargo build --release --locked
 
 启动选项包括 `--bar`（双箭头）、`--panel`（展开面板）和 `--standalone`（独立浮窗）。浮窗已运行时，再次启动会唤回现有实例。
 
-第三方依赖声明见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
+## 开源许可
+
+本项目采用 [MIT 许可证](LICENSE)，版权归 LEFTX1 所有。第三方依赖声明见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。

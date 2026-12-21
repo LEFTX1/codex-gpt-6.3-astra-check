@@ -2,6 +2,9 @@
 name = "blinddock"
 version = "1.1.0"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/LEFTX1/codex-gpt-6.3-astra-check"
+description = "Codex GPT-6.3 Astra 音频能力检测工具，用随机盲测排查音频能力退化"
 
 [dependencies]
 windows-sys = { version = "=0.61.2", features = [
