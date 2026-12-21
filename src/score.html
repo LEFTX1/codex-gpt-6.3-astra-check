@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>双关音频盲测 · 主持人评分页</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#153531;font:16px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{width:min(920px,94%);margin:36px auto 60px}header{background:#113a36;color:white;padding:28px 32px;border-radius:22px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}h1,h2,p{margin:0}h1{font-size:clamp(25px,5vw,34px);line-height:1.35;margin:13px 0 7px}
+h2{font-size:19px}header p{color:#d2e6df;font-size:15px}.tag{color:#b7efbf;font-weight:bold;letter-spacing:2px;font-size:13px}
+code{font:600 15px Consolas,monospace;letter-spacing:1px;color:#11473e;background:#d9f5e4;padding:5px 10px;border-radius:7px}
+section{background:white;border:1px solid #d8e4df;border-radius:18px;margin-top:16px;padding:23px 28px}
+p,small{color:#506a64;font-size:14px}section p{margin:6px 0 0}button{background:#126255;color:white;border:1px solid transparent;font-weight:600;font-family:inherit;font-size:15px;border-radius:10px;padding:10px 18px;cursor:pointer}
+button.secondary{background:#eff7f4;color:#155346;border-color:#c4dcd4}button:hover{filter:brightness(.94)}
+button:focus-visible,input:focus,textarea:focus,summary:focus-visible{outline:3px solid #44afa0;outline-offset:3px}
+details{margin-top:12px}summary{cursor:pointer;color:#126255;font-size:14px;font-weight:bold}
+textarea,input{color:#173d37;border:1px solid #b7cbc5;border-radius:10px;padding:12px;background:#fafcfb;width:100%;margin-top:10px}
+textarea{font:14px/1.65 inherit;font-family:inherit;font-size:14px;line-height:1.65;height:240px;resize:vertical}
+input{font:bold 21px Consolas,monospace;letter-spacing:3px;text-transform:uppercase}
+input::placeholder{font:15px "Microsoft YaHei UI",sans-serif;letter-spacing:0;color:#718680}
+.part{margin:17px 0}.part label{display:block;font-weight:600;font-size:16px}.part small{display:block;margin-top:3px}
+.line{height:1px;background:#dde8e4;margin:21px 0}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#result{border-top:1px solid #dde8e4;margin-top:20px;padding-top:18px}#total{font-size:26px;font-weight:bold;color:#11674d}
+.marks{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:10px}
+.marks div{background:#e2f6eb;text-align:center;border-radius:8px;font:600 17px/1.5 Consolas,monospace;padding:6px 0;color:#145f47}
+.marks .miss{background:#fff0e8;color:#a83f19}.marks span{display:block;font:12px/1.6 Consolas,monospace}
+.error{color:#a83f19;font-size:14px}footer{padding:15px 12px;color:#57706a;font-size:13px}
+@media(max-width:630px){main{margin:14px auto}header,section{padding:18px}.marks{grid-template-columns:repeat(6,1fr)}input{font-size:18px;letter-spacing:1px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="row"><div class="tag">音频盲测　/　主持人专用</div><code id="batch"></code></div>
+<h1>音色与音高变化</h1>
+<p>2 段音频 · 每段 15 秒 · 共 22 题　　离线评分，答案仅保存在本页文件中。</p>
+</header>
+<section>
+<h2>核对模型的首次回答</h2>
+<p>每个位置计 1 分。可直接粘贴字母序列，空格和逗号会自动忽略。不确定填 ? 占位，按 0 分计。</p>
+<div class="part">
+<label for="one">第一关　音色辨别 · 12 题</label><small>A 低音　 B 高音　 C 沙沙声</small>
+<input id="one" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="填写第一行的 12 个字母或问号">
+<div class="error" id="err0" role="alert"></div>
+</div>
+<div class="part">
+<label for="two">第二关　音高走向 · 10 题</label><small>A 持续上升 ↗　 B 持续下降 ↘　 C 先升后降 ∧　 D 先降后升 ∨</small>
+<input id="two" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="填写第二行的 10 个字母或问号">
+<div class="error" id="err1" role="alert"></div>
+</div>
+<div class="actions"><button id="submit">计算得分</button><button class="secondary" id="clear">清空重测</button></div>
+<div id="result" hidden aria-live="polite">
+<div id="total"></div><p id="scores"></p><p>每格从上到下为题号、模型答案与判定。✓ 正确，× 错误或未答。</p>
+<div class="marks" id="marks0"></div><div class="marks" id="marks1"></div>
+<details id="reveal"><summary>查看两关标准答案</summary><p id="key0"></p><p id="key1"></p></details>
+</div>
+</section>
+<footer>得分反映本次对声音细节的辨别表现。仅凭得分无法确认具体模型版本、底层音频架构或是否存在后台预处理。</footer>
+</main>
+<script id="set" type="application/json">__SET__</script>
+<script>
+const alphabet="ABCD";
+function grade(raw,row,which){
+  const s=raw.normalize('NFKC').toUpperCase().replace(/[\s,，、;；|/\-]+/g,'');
+  const legal=which===0?/^[ABC?]*$/:/^[ABCD?]*$/;
+  if(!legal.test(s)) throw Error('请只填写 '+(which===0?'A、B、C':'A、B、C、D')+' 或 ?。');
+  if(s.length!==row.length) throw Error('需要 '+row.length+' 个答案，目前有 '+s.length+' 个。漏听的位置请填 ?。');
+  const marks=row.map((v,i)=>s[i]===alphabet[v]);
+  return {s,marks,hits:marks.filter(Boolean).length};
+}
+
+const get=id=>document.getElementById(id);
+const active=JSON.parse(get('set').textContent);
+
+const fields=[get('one'),get('two')];
+get('batch').textContent='题组 '+active.id;
+function resetScore(){
+  get('result').hidden=true;get('reveal').open=false;
+  for(let j=0;j<2;j++){get('err'+j).textContent='';get('key'+j).textContent='';get('marks'+j).replaceChildren()}
+}
+fields.forEach(f=>f.oninput=resetScore);
+get('clear').onclick=()=>{fields.forEach(f=>f.value='');resetScore();fields[0].focus()};
+get('submit').onclick=()=>{
+  resetScore();
+  const res=fields.map((f,j)=>{
+    try{return grade(f.value,active.rows[j],j)}catch(e){get('err'+j).textContent=e.message;return null}
+  });
+  if(res.includes(null))return;
+  const sum=res[0].hits+res[1].hits;
+  get('total').textContent=sum+' / 22　'+(100*sum/22).toFixed(1)+'%';
+  get('scores').textContent='第一关 '+res[0].hits+' / 12　　第二关 '+res[1].hits+' / 10';
+  res.forEach(({s,marks},j)=>{
+    marks.forEach((yes,i)=>{
+      const cell=document.createElement('div'), num=document.createElement('span'), mark=document.createElement('span');
+      num.textContent=String(i+1).padStart(2,'0');mark.textContent=yes?'✓':'×';
+      cell.className=yes?'':'miss';cell.append(num,s[i],mark);get('marks'+j).append(cell);
+    });
+    get('key'+j).textContent=(j?'第二关　':'第一关　')+active.rows[j].map(v=>alphabet[v]).join(' ');
+  });
+  get('result').hidden=false;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/target/
+**/题库/
+*.wav
+*.exe
+*.pdb
+*.zip
+*.bgra
+*.log
+**/prompt.txt
+**/score.html
+!/src/prompt.txt
+!/src/score.html
+.env*
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
